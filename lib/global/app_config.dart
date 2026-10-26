@@ -17,13 +17,12 @@ class AppConfig {
   static const String apiKey = "1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p7";
 
   // ==========================================
-  // 🔀 اختار البلاصة اللي بغيت تخدم بيها
   // ==========================================
   //static const String baseUrl = "https://app-buzz-clone-27072026.de.cloud.africsp.com";
   static const String baseUrl = "https://buzzevents.co";
   // ==========================================
 
-  static const String version = "1.0.7";
+  static const String version = "1.0.8";
   static const String registerUrl = "https://badge.pharmahealthexpo.ma";
   static const String logoBaseUrl = "$baseUrl/uploads/";
 

@@ -45,7 +45,6 @@ class _ContactScreenState extends State<ContactScreen> {
         email = json['data']['contact_email']?['value'] ?? "N/A";
         phone = json['data']['support_phone']?['value'] ?? "N/A";
 
-        // محاولة جلب اللوغو من الـ settings إيلا كان موجود
         if (json['data']['logo'] != null) {
           logoPath = json['data']['logo'].toString();
         }
@@ -61,7 +60,8 @@ class _ContactScreenState extends State<ContactScreen> {
   }
 
   Future<void> _launchMapUrl(String address) async {
-    final Uri url = Uri.parse('https://www.google.com/maps/place/DoubleTree+by+Hilton+Casablanca+City+Centre/@33.5957982,-7.6026141,17z/data=!4m9!3m8!1s0xda7cd8eb45d3459:0x52164eacaf45beb2!5m2!4m1!1i2!8m2!3d33.5957938!4d-7.6000392!16s%2Fg%2F11mstmwb5b?entry=ttu&g_ep=EgoyMDI2MDYxNi4wIKXMDSoASAFQAw%3D%3D?q=${Uri.encodeComponent(address)}');
+    final Uri url = Uri.parse(
+        'https://www.google.com/maps/place/DoubleTree+by+Hilton+Casablanca+City+Centre/@33.5957982,-7.6026141,17z/data=!4m9!3m8!1s0xda7cd8eb45d3459:0x52164eacaf45beb2!5m2!4m1!1i2!8m2!3d33.5957938!4d-7.6000392!16s%2Fg%2F11mstmwb5b?entry=ttu&g_ep=EgoyMDI2MDYxNi4wIKXMDSoASAFQAw%3D%3D?q=${Uri.encodeComponent(address)}');
 
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -76,13 +76,22 @@ class _ContactScreenState extends State<ContactScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Provider.of<ThemeProvider>(context).currentTheme;
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final theme = themeProvider.currentTheme;
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        title: const Text('Contact'),
+        title: Text(
+          'Contact & Info',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+            color: theme.whiteColor,
+          ),
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+          icon: Icon(Icons.arrow_back_ios_new, color: theme.whiteColor, size: 20),
           onPressed: () async {
             SharedPreferences prefs = await SharedPreferences.getInstance();
             prefs.setString("Data", "99");
@@ -90,16 +99,18 @@ class _ContactScreenState extends State<ContactScreen> {
           },
         ),
         centerTitle: true,
-        backgroundColor: theme.primaryColor,
-        foregroundColor: theme.whiteColor,
+        backgroundColor: theme.primaryColor, // AppBar b-primaryColor
+        elevation: 0,
       ),
       body: FutureBuilder<Map<String, dynamic>>(
         future: _dataFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(child: CircularProgressIndicator(color: theme.primaryColor));
+            return Center(child: CircularProgressIndicator(color: theme.secondaryColor));
           }
-          if (snapshot.hasError) return Center(child: Text('Error: ${snapshot.error}'));
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.black54)));
+          }
 
           final data = snapshot.data!;
           return _buildContent(context, theme, data['event'], data['email'], data['phone'], data['logo']);
@@ -124,99 +135,201 @@ class _ContactScreenState extends State<ContactScreen> {
 
     const String locationAddress = 'DoubleTree by Hilton Casablanca City Centre';
 
-    // تحديد رابط الصورة النهائي (إما من الـ eventData أو الـ settingsLogo أو افتراضي)
     String logoUrl = '';
     if (eventData.logoName.isNotEmpty && eventData.logoName != 'default-logo.png') {
       logoUrl = eventData.logoName.startsWith('http') ? eventData.logoName : '${AppConfig.baseUrl}/${eventData.logoName}';
     } else if (settingsLogo.isNotEmpty) {
       logoUrl = settingsLogo.startsWith('http') ? settingsLogo : '${AppConfig.baseUrl}/uploads/$settingsLogo';
     } else {
-      // رابط بديل في حال لم ترسل الـ API أي لوغو
       logoUrl = '${AppConfig.baseUrl}/uploads/app-logos/default.png';
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          // 1. Logo Round Container
           Center(
-            child: Card(
-              margin: const EdgeInsets.only(bottom: 20.0),
-              color: theme.whiteColor,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Image.network(
-                  logoUrl,
-                  height: 150,
-                  headers: const {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                  },
-                  errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, size: 75),
+            child: Container(
+              padding: const EdgeInsets.all(20.0),
+              decoration: BoxDecoration(
+                color: theme.primaryColor,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: theme.primaryColor.withOpacity(0.3),
+                    blurRadius: 15,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Image.network(
+                logoUrl,
+                height: 90,
+                width: 90,
+                fit: BoxFit.contain,
+                headers: const {
+                  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return Image.asset(
+                    'assets/PHARMA-HEALTH-EXPO-LOGO-WHITE.png',
+                    height: 90,
+                    width: 90,
+                    fit: BoxFit.contain,
+                    errorBuilder: (assetContext, assetError, assetStackTrace) {
+                      return const Icon(Icons.broken_image, size: 50, color: Colors.white70);
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 28),
+
+          // 2. Opening Time Section
+          _buildSectionHeader('Opening Time', Icons.access_time_filled_rounded, theme),
+          const SizedBox(height: 10),
+          _buildLightCard(
+            child: Column(
+              children: [
+                _buildContactInfoRow(icon: Icons.calendar_today_rounded, title: 'Start Day', text: '${formatDate(eventData.scheduledStartDate)} (9h - 19h)', theme: theme),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Divider(color: Colors.grey.shade200, height: 1),
                 ),
-              ),
+                _buildContactInfoRow(icon: Icons.event_available_rounded, title: 'Last Day', text: '${formatDate(modifiedEndDate)} (9h - 19h)', theme: theme),
+              ],
             ),
           ),
+          const SizedBox(height: 24),
 
-          Text('Opening time', style: TextStyle(fontSize: 18, color: theme.primaryColor, fontWeight: FontWeight.bold)),
+          // 3. Location Section
+          _buildSectionHeader('Exhibition Location', Icons.location_on_rounded, theme),
           const SizedBox(height: 10),
-          Card(
-            margin: const EdgeInsets.only(bottom: 20.0),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                children: [
-                  _buildContactInfoRow(icon: Icons.access_time, text: 'Start Day: ${formatDate(eventData.scheduledStartDate)} (9h to 19h)', theme: theme),
-                  const Divider(),
-                  _buildContactInfoRow(icon: Icons.access_time, text: 'Last Day: ${formatDate(modifiedEndDate)} (9h to 19h)', theme: theme),
-                ],
+          InkWell(
+            onTap: () => _launchMapUrl(locationAddress),
+            borderRadius: BorderRadius.circular(16),
+            child: _buildLightCard(
+              child: _buildContactInfoRow(
+                icon: Icons.map_rounded,
+                title: 'Address',
+                text: locationAddress,
+                theme: theme,
+                isClickable: true,
               ),
             ),
           ),
+          const SizedBox(height: 24),
 
-          Text('The Exhibition\'s location', style: TextStyle(fontSize: 18, color: theme.primaryColor, fontWeight: FontWeight.bold)),
+          // 4. Contact Details Section
+          _buildSectionHeader('Get in Touch', Icons.contact_support_rounded, theme),
           const SizedBox(height: 10),
-          Card(
-            margin: const EdgeInsets.only(bottom: 20.0),
-            child: InkWell(
-              onTap: () => _launchMapUrl(locationAddress),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: _buildContactInfoRow(icon: Icons.map, text: locationAddress, theme: theme, isClickable: true),
-              ),
+          _buildLightCard(
+            child: Column(
+              children: [
+                _buildContactInfoRow(icon: Icons.phone_rounded, title: 'Phone Support', text: phone, theme: theme),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Divider(color: Colors.grey.shade200, height: 1),
+                ),
+                _buildContactInfoRow(icon: Icons.email_rounded, title: 'Email Address', text: email, theme: theme),
+              ],
             ),
           ),
-
-          Text('CONTACT', style: TextStyle(fontSize: 18, color: theme.primaryColor, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 10),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                children: <Widget>[
-                  _buildContactInfoRow(icon: Icons.phone, text: phone, theme: theme),
-                  const Divider(),
-                  _buildContactInfoRow(icon: Icons.email_outlined, text: email, theme: theme),
-                ],
-              ),
-            ),
-          ),
+          const SizedBox(height: 30),
         ],
       ),
     );
   }
 
-  Widget _buildContactInfoRow({required IconData icon, required String text, required AppThemeData theme, bool isClickable = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        children: <Widget>[
-          Icon(icon, size: 24, color: theme.secondaryColor),
-          const SizedBox(width: 15),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 16))),
-          if (isClickable) const Icon(Icons.open_in_new, size: 20, color: Colors.grey),
+  // Section Header - Theme Secondary Color
+  Widget _buildSectionHeader(String title, IconData icon, AppThemeData theme) {
+    return Row(
+      children: [
+        Icon(icon, color: theme.secondaryColor, size: 20),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
+            color: Colors.black87,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.3,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // White Card Container
+  Widget _buildLightCard({required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.0),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
+      child: child,
+    );
+  }
+
+  // Row Item Builder - Les icons b-theme.secondaryColor
+  Widget _buildContactInfoRow({
+    required IconData icon,
+    required String title,
+    required String text,
+    required AppThemeData theme,
+    bool isClickable = false,
+  }) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: theme.secondaryColor.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, size: 22, color: theme.secondaryColor),
+        ),
+        const SizedBox(width: 15),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey.shade500,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: Colors.black87,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (isClickable)
+          Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey.shade400),
+      ],
     );
   }
 }

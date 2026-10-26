@@ -82,6 +82,20 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Future<void> _handleLogout() async {
+    await prefs.remove('authToken');
+    await prefs.remove('currentUserJson');
+    setState(() {
+      _isLoggedIn = false;
+      _loggedInUser = null;
+    });
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Logged out successfully'), backgroundColor: Colors.green),
+      );
+    }
+  }
+
   Future<void> _launchMapUrl(String address) async {
     final Uri url = Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}');
     if (await canLaunchUrl(url)) {
@@ -189,7 +203,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final configProvider = Provider.of<AppConfigProvider>(context);
     final theme = themeProvider.currentTheme;
 
-    // جلب قائمة الصور السلايدات من AppConfigProvider
     final List<String> slides = configProvider.slides;
 
     return Consumer<MenuProvider>(
@@ -325,14 +338,74 @@ class _HomeScreenState extends State<HomeScreen> {
             appBar: AppBar(
               backgroundColor: theme.blackColor,
               centerTitle: true,
-              title: Text(
-                "Pharma Health Expo",
-                style: TextStyle(
-                  color: theme.whiteColor,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+              // 1. Login / Logout في اليسار (leading)
+              leading: Builder(
+                builder: (BuildContext context) {
+                  return _isLoggedIn
+                      ? IconButton(
+                    icon: const Icon(Icons.logout, color: Colors.white),
+                    onPressed: () => _handleLogout(),
+                    tooltip: 'Logout',
+                  )
+                      : IconButton(
+                    icon: const Icon(Icons.login_rounded, color: Colors.white),
+                    onPressed: () {
+                      AuthPopup.show(context);
+                    },
+                    tooltip: 'Login',
+                  );
+                },
               ),
+              // 2. الشعار في المنتصف (title)
+              title: FutureBuilder<EventContactModel?>(
+                future: _eventDetailsFuture,
+                builder: (context, snapshot) {
+                  String logoUrl = '';
+                  if (snapshot.hasData && snapshot.data != null) {
+                    final logoName = snapshot.data!.logoName;
+                    if (logoName.isNotEmpty && logoName != 'default-logo.png') {
+                      logoUrl = logoName.startsWith('http') ? logoName : '${AppConfig.baseUrl}/$logoName';
+                    }
+                  }
+
+                  if (logoUrl.isEmpty) {
+                    logoUrl = '${AppConfig.logoBaseUrl}app-logos/${AppConfig.eventId}/logo.png';
+                  }
+
+                  return Image.network(
+                    logoUrl,
+                    height: 35,
+                    headers: const {
+                      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                    },
+                    errorBuilder: (context, error, stackTrace) {
+                      return Image.asset(
+                        'assets/PHARMA-HEALTH-EXPO-LOGO-WHITE.png',
+                        height: 35,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Text(
+                          "Pharma Health Expo",
+                          style: TextStyle(
+                            color: theme.whiteColor,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+              // 3. أزرار الإشعارات في اليمين (actions)
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+                  onPressed: () {
+                    widget.onNavigate(DrawerSections.notifications);
+                  },
+                  tooltip: 'Notifications',
+                ),
+              ],
               elevation: 0,
             ),
             body: FutureBuilder<EventContactModel?>(
@@ -385,11 +458,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                           ),
-                          padding: EdgeInsets.symmetric(horizontal: width * 0.04, vertical: height * 0.02),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              // 1. Slides Carousel مع إضافة Headers لتفادي حجب السيرفر (403 Forbidden)
+                              // Slides Carousel (Full Width 100%)
                               if (slides.isNotEmpty) ...[
                                 SizedBox(
                                   height: height * 0.22,
@@ -397,43 +469,31 @@ class _HomeScreenState extends State<HomeScreen> {
                                     itemCount: slides.length,
                                     itemBuilder: (context, index) {
                                       final imageUrl = slides[index];
-                                      return Container(
-                                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                                        decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(16),
-                                          border: Border.all(
-                                            color: theme.secondaryColor.withOpacity(0.3),
-                                            width: 1,
-                                          ),
-                                        ),
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(16),
-                                          child: Image.network(
-                                            imageUrl,
-                                            fit: BoxFit.cover,
-                                            headers: const {
-                                              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                                              'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
-                                            },
-                                            loadingBuilder: (context, child, loadingProgress) {
-                                              if (loadingProgress == null) return child;
-                                              return Center(
-                                                child: CircularProgressIndicator(
-                                                  color: theme.secondaryColor,
-                                                ),
-                                              );
-                                            },
-                                            errorBuilder: (context, error, stackTrace) {
-                                              debugPrint("⚠️ Slide image loading failed: $error");
-                                              return Container(
-                                                color: Colors.black26,
-                                                child: const Center(
-                                                  child: Icon(Icons.broken_image, color: Colors.white54, size: 40),
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                        ),
+                                      return Image.network(
+                                        imageUrl,
+                                        fit: BoxFit.cover,
+                                        width: double.infinity,
+                                        headers: const {
+                                          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                                          'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+                                        },
+                                        loadingBuilder: (context, child, loadingProgress) {
+                                          if (loadingProgress == null) return child;
+                                          return Center(
+                                            child: CircularProgressIndicator(
+                                              color: theme.secondaryColor,
+                                            ),
+                                          );
+                                        },
+                                        errorBuilder: (context, error, stackTrace) {
+                                          debugPrint("⚠️ Slide image loading failed: $error");
+                                          return Container(
+                                            color: Colors.black26,
+                                            child: const Center(
+                                              child: Icon(Icons.broken_image, color: Colors.white54, size: 40),
+                                            ),
+                                          );
+                                        },
                                       );
                                     },
                                   ),
@@ -441,98 +501,103 @@ class _HomeScreenState extends State<HomeScreen> {
                                 SizedBox(height: height * 0.02),
                               ],
 
-                              // 2. Info Cards (Dates & Time)
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Container(
-                                      padding: const EdgeInsets.all(14),
-                                      decoration: BoxDecoration(
-                                        color: theme.primaryColor.withOpacity(0.18),
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(color: theme.whiteColor.withOpacity(0.15)),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Icon(Icons.calendar_today_rounded, color: theme.secondaryColor, size: 22),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            dateText,
-                                            style: TextStyle(
-                                              color: theme.whiteColor,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 14,
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: width * 0.04),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Container(
+                                            padding: const EdgeInsets.all(14),
+                                            decoration: BoxDecoration(
+                                              color: theme.primaryColor.withOpacity(0.18),
+                                              borderRadius: BorderRadius.circular(16),
+                                              border: Border.all(color: theme.whiteColor.withOpacity(0.15)),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(width: width * 0.03),
-                                  Expanded(
-                                    child: Container(
-                                      padding: const EdgeInsets.all(14),
-                                      decoration: BoxDecoration(
-                                        color: theme.primaryColor.withOpacity(0.18),
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(color: theme.whiteColor.withOpacity(0.15)),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Icon(Icons.access_time_rounded, color: theme.secondaryColor, size: 22),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            "9:00 AM to 7:00 PM",
-                                            style: TextStyle(
-                                              color: theme.whiteColor,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 14,
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Icon(Icons.calendar_today_rounded, color: theme.secondaryColor, size: 22),
+                                                const SizedBox(height: 8),
+                                                Text(
+                                                  dateText,
+                                                  style: TextStyle(
+                                                    color: theme.whiteColor,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: height * 0.015),
-
-                              // Location Card
-                              GestureDetector(
-                                onTap: () => _launchMapUrl(locationText),
-                                child: Container(
-                                  padding: const EdgeInsets.all(14),
-                                  decoration: BoxDecoration(
-                                    color: theme.primaryColor.withOpacity(0.18),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: theme.whiteColor.withOpacity(0.15)),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.location_on_rounded, color: theme.secondaryColor, size: 24),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Text(
-                                          locationText,
-                                          style: TextStyle(
-                                            color: theme.whiteColor,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 14,
                                           ),
                                         ),
+                                        SizedBox(width: width * 0.03),
+                                        Expanded(
+                                          child: Container(
+                                            padding: const EdgeInsets.all(14),
+                                            decoration: BoxDecoration(
+                                              color: theme.primaryColor.withOpacity(0.18),
+                                              borderRadius: BorderRadius.circular(16),
+                                              border: Border.all(color: theme.whiteColor.withOpacity(0.15)),
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Icon(Icons.access_time_rounded, color: theme.secondaryColor, size: 22),
+                                                const SizedBox(height: 8),
+                                                Text(
+                                                  "9:00 AM to 7:00 PM",
+                                                  style: TextStyle(
+                                                    color: theme.whiteColor,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: height * 0.015),
+
+                                    GestureDetector(
+                                      onTap: () => _launchMapUrl(locationText),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(14),
+                                        decoration: BoxDecoration(
+                                          color: theme.primaryColor.withOpacity(0.18),
+                                          borderRadius: BorderRadius.circular(16),
+                                          border: Border.all(color: theme.whiteColor.withOpacity(0.15)),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.location_on_rounded, color: theme.secondaryColor, size: 24),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Text(
+                                                locationText,
+                                                style: TextStyle(
+                                                  color: theme.whiteColor,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                            ),
+                                            Icon(Icons.open_in_new, size: 18, color: theme.whiteColor.withOpacity(0.7)),
+                                          ],
+                                        ),
                                       ),
-                                      Icon(Icons.open_in_new, size: 18, color: theme.whiteColor.withOpacity(0.7)),
-                                    ],
-                                  ),
+                                    ),
+
+                                    SizedBox(height: height * 0.025),
+
+                                    ...menuWidgets,
+                                  ],
                                 ),
                               ),
-
-                              SizedBox(height: height * 0.025),
-
-                              // 3. Main Menu Grid Cards
-                              ...menuWidgets,
                             ],
                           ),
                         ),
