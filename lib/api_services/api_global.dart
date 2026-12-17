@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:pharma_health_expo/global/app_config.dart';
+import 'package:pharma_health_expo/services/fr_to_en_translator.dart';
 
 class ApiGlobal {
   // دالة كتجيب لنا editionId الديناميكي من الـ API
@@ -13,7 +14,11 @@ class ApiGlobal {
       final response = await http.get(Uri.parse(url));
 
       if (response.statusCode == 200) {
-        final Map<String, dynamic> jsonResponse = json.decode(response.body);
+        final dynamic rawDecoded = json.decode(response.body);
+        final dynamic translatedDecoded = await FrToEnTranslator.translateJson(rawDecoded);
+        final Map<String, dynamic> jsonResponse = translatedDecoded is Map<String, dynamic>
+            ? translatedDecoded
+            : Map<String, dynamic>.from(rawDecoded as Map);
 
         if (jsonResponse['success'] == true && jsonResponse['data'] != null) {
           // استخراج الـ id من داخل object ديال data

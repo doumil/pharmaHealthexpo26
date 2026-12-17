@@ -4,13 +4,14 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'package:pharma_health_expo/global/app_config.dart';
+import '../services/fr_to_en_translator.dart';
 
 class ScannedUserApiService {
   // Base URL built dynamically from global application configuration
   static final String _baseUrl = '${AppConfig.baseUrl}/api/user-by-order/';
 
   /// Fetches scanned user profile details using a unique QR hash identifier.
-  Future<Map<String, dynamic>> getUserByQrHash(String qrHash) async {
+  Future getUserByQrHash(String qrHash) async {
     final url = Uri.parse('$_baseUrl$qrHash');
     debugPrint('[API Service] Attempting API call to: $url');
 
@@ -28,18 +29,24 @@ class ScannedUserApiService {
             debugPrint('[API Service] Success=true but "data" key is null or empty.');
             return {
               'success': false,
-              'message': responseJson['message'] ?? 'User not found or data is empty.'
+              'message': responseJson['message'] != null
+                  ? await FrToEnTranslator.t(responseJson['message'].toString())
+                  : 'User not found or data is empty.'
             };
           }
 
+          final translatedUserData = await FrToEnTranslator.translateJson(userData);
+
           return {
             'success': true,
-            'userMap': userData,
+            'userMap': translatedUserData is Map<String, dynamic> ? translatedUserData : userData,
           };
         } else {
           return {
             'success': false,
-            'message': responseJson['message'] ?? 'Failed to retrieve user data.'
+            'message': responseJson['message'] != null
+                ? await FrToEnTranslator.t(responseJson['message'].toString())
+                : 'Failed to retrieve user data.'
           };
         }
       } else {

@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:pharma_health_expo/model/exhibitors_model.dart';
 import 'package:pharma_health_expo/api_services/exhibitor_api_service.dart';
 import 'package:pharma_health_expo/providers/theme_provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class DetailExhibitorsScreen extends StatefulWidget {
   final int exhibitorId;
@@ -52,11 +51,49 @@ class _DetailExhibitorsScreenState extends State<DetailExhibitorsScreen> {
         trimmed != '-';
   }
 
-  Future<void> _launchUrl(String urlString) async {
-    final Uri url = Uri.parse(urlString.startsWith('http') ? urlString : 'https://$urlString');
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
+  String? _formatCountryInEnglish(String? country) {
+    if (!_isDataValid(country)) return null;
+    final trimmed = country!.trim();
+    final lower = trimmed.toLowerCase();
+
+    if (lower == 'maroc' || lower == 'morocco' || lower == 'المغرب') {
+      return 'Morocco';
     }
+    if (lower == 'france' || lower == 'فرنسا') {
+      return 'France';
+    }
+    if (lower == 'espagne' || lower == 'spain' || lower == 'إسبانيا') {
+      return 'Spain';
+    }
+    if (lower == 'allemagne' || lower == 'germany' || lower == 'ألمانيا') {
+      return 'Germany';
+    }
+    if (lower == 'italie' || lower == 'italy' || lower == 'إيطاليا') {
+      return 'Italy';
+    }
+    if (lower == 'belgique' || lower == 'belgium' || lower == 'بلجيكا') {
+      return 'Belgium';
+    }
+    if (lower == 'suisse' || lower == 'switzerland' || lower == 'سويسرا') {
+      return 'Switzerland';
+    }
+    if (lower == 'etats-unis' || lower == 'états-unis' || lower == 'usa' || lower == 'united states') {
+      return 'United States';
+    }
+    if (lower == 'royaume-uni' || lower == 'uk' || lower == 'united kingdom') {
+      return 'United Kingdom';
+    }
+    if (lower == 'tunisie' || lower == 'tunisia' || lower == 'تونس') {
+      return 'Tunisia';
+    }
+    if (lower == 'algerie' || lower == 'algérie' || lower == 'algeria' || lower == 'الجزائر') {
+      return 'Algeria';
+    }
+    if (lower == 'egypte' || lower == 'egypt' || lower == 'مصر') {
+      return 'Egypt';
+    }
+
+    return trimmed;
   }
 
   @override
@@ -76,6 +113,7 @@ class _DetailExhibitorsScreenState extends State<DetailExhibitorsScreen> {
 
     final exhibitor = _currentExhibitor!;
     final width = MediaQuery.of(context).size.width;
+    final String? countryValue = _formatCountryInEnglish(exhibitor.adress);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -126,7 +164,7 @@ class _DetailExhibitorsScreenState extends State<DetailExhibitorsScreen> {
                     // أي row خاوي ما كيترسمش كاع
                     _buildInfoRow('Website', exhibitor.siteweb, secondaryColor),
                     _buildInfoRow('Stand', exhibitor.stand, secondaryColor),
-                    _buildInfoRow('Address', exhibitor.adress, secondaryColor),
+                    _buildInfoRow('Country', countryValue, secondaryColor),
                   ],
                 ),
               ),
@@ -146,9 +184,9 @@ class _DetailExhibitorsScreenState extends State<DetailExhibitorsScreen> {
         children: [
           Text('$label: ', style: const TextStyle(fontWeight: FontWeight.bold)),
           Expanded(
-            child: InkWell(
-              onTap: () => _launchUrl(value!),
-              child: Text(value!, style: TextStyle(color: accentColor, decoration: label == 'Website' ? TextDecoration.underline : TextDecoration.none)),
+            child: Text(
+              value!,
+              style: TextStyle(color: accentColor),
             ),
           ),
         ],

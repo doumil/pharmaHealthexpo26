@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 // 💡 Centralized global configuration import
 import 'package:pharma_health_expo/global/app_config.dart';
 import 'package:pharma_health_expo/model/sponsor_model.dart';
+import '../services/fr_to_en_translator.dart';
 
 class SponsorApiService {
   // Dynamic endpoint URL using the centralized base path configuration
@@ -23,7 +24,9 @@ class SponsorApiService {
         final Map<String, dynamic> jsonData = json.decode(response.body);
 
         if (jsonData.containsKey('data') && jsonData['data'] is List) {
-          List<dynamic> dataList = jsonData['data'];
+          final List<dynamic> rawDataList = jsonData['data'];
+          final dynamic translatedData = await FrToEnTranslator.translateJson(rawDataList);
+          final List<dynamic> dataList = translatedData is List ? translatedData : rawDataList;
           return dataList.map((json) => SponsorClass.fromJson(json)).toList();
         } else {
           debugPrint("⚠️ [SponsorApiService] Response is missing the 'data' key or data is not a list.");

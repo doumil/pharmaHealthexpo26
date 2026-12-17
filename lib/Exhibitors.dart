@@ -56,6 +56,18 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
     super.dispose();
   }
 
+  bool _hasMeaningfulText(String? value) {
+    if (value == null) return false;
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return false;
+    final lower = trimmed.toLowerCase();
+    return lower != 'n/a' &&
+        lower != 'null' &&
+        lower != 'no activity' &&
+        lower != 'details not available.' &&
+        lower != 'details not available';
+  }
+
   // Helper to get sponsor color for the border (Uses ExhibitorsClass)
   Color _getSponsorBorderColor(ExhibitorsClass exhibitor) {
     // Check sponsor type for color assignment
@@ -67,7 +79,7 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
       return Colors.grey.shade600; // Grey
     } else if (sponsorType == 'gold') {
       return const Color(0xffCE8946);
-    }else if (sponsorType == 'bronz'){
+    } else if (sponsorType == 'bronz') {
       return const Color(0xffceb346);
     }
 
@@ -148,10 +160,10 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
 
     List<ExhibitorsClass> searchResults = _otherExhibitors.where((exhibitor) {
       final title = exhibitor.title.toLowerCase();
-      final stand = exhibitor.stand.toLowerCase();
-      final adress = exhibitor.adress.toLowerCase();
-      final shortDescription = exhibitor.shortDiscriptions.toLowerCase();
-      final fullDescription = exhibitor.discriptions.toLowerCase();
+      final stand = (exhibitor.stand ?? '').toLowerCase();
+      final adress = (exhibitor.adress ?? '').toLowerCase();
+      final shortDescription = (exhibitor.shortDiscriptions ?? '').toLowerCase();
+      final fullDescription = (exhibitor.discriptions ?? '').toLowerCase();
 
       return title.contains(query) ||
           stand.contains(query) ||
@@ -212,7 +224,6 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
@@ -242,7 +253,7 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
             elevation: 0,
             leading: IconButton(
               icon: Icon(Icons.arrow_back_ios, color: theme.whiteColor), // Assuming a light icon on a colored AppBar
-              onPressed: () async{
+              onPressed: () async {
                 prefs = await SharedPreferences.getInstance();
                 prefs.setString("Data", "99");
                 Navigator.pushReplacement(
@@ -257,24 +268,7 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
               ),
             ),
             centerTitle: true,
-            actions: [
-              // IconButton(
-              //   icon: Icon(
-              //     Icons.filter_list,
-              //     color: theme.whiteColor,
-              //   ),
-              //   onPressed: () {
-              //     Fluttertoast.showToast(msg: "Other filters coming soon!");
-              //   },
-              // ),
-              /*IconButton(
-                icon: Icon(
-                  _isStarFilterActive ? Icons.star : Icons.star_border,
-                  color: _isStarFilterActive ? theme.secondaryColor : theme.whiteColor,
-                ),
-                onPressed: _toggleStarFilter,
-              ),*/
-            ],
+            actions: [],
             bottom: PreferredSize(
               preferredSize: Size.fromHeight(height * 0.08),
               child: Padding(
@@ -327,14 +321,12 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
                   SizedBox(
                     height: height * 0.22,
                     child: _sponsors.isEmpty
-                    // Show error state if no sponsors were loaded/found
                         ? _buildSponsorErrorState(theme)
                         : ListView.builder(
                       scrollDirection: Axis.horizontal,
                       padding: EdgeInsets.symmetric(horizontal: width * 0.04),
                       itemCount: _sponsors.length,
                       itemBuilder: (context, index) {
-                        // Use the ExhibitorsClass object
                         return _buildRecommendedExhibitorCard(_sponsors[index], width, height, theme);
                       },
                     ),
@@ -405,14 +397,19 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
 
   // Card widget now accepts ExhibitorsClass
   Widget _buildRecommendedExhibitorCard(ExhibitorsClass exhibitor, double width, double height, AppThemeData theme) {
-    // Determine border color based on sponsorship level
     final Color borderColor = _getSponsorBorderColor(exhibitor);
-    // Determine the category name to display (e.g., "DIAMOND", "GOLD")
-    final String? categoryName = exhibitor.sponsorType?.trim().toUpperCase();
+    final String? categoryName = _hasMeaningfulText(exhibitor.sponsorType)
+        ? exhibitor.sponsorType!.trim().toUpperCase()
+        : null;
+
+    final String? subtitleText = _hasMeaningfulText(exhibitor.adress)
+        ? exhibitor.adress!.trim()
+        : (_hasMeaningfulText(exhibitor.shortDiscriptions)
+        ? exhibitor.shortDiscriptions!.trim()
+        : null);
 
     return GestureDetector(
       onTap: () {
-        // Navigating to DetailExhibitorsScreen
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -420,12 +417,12 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
           ),
         );
       },
-      child: Stack( // 💡 NEW: Use Stack to layer the text banner over the card
-        clipBehavior: Clip.none, // Allows the banner to extend outside the main Container
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
           Container(
             width: width * 0.45,
-            margin: EdgeInsets.only(right: width * 0.03, top: 10.0), // 💡 ADDED TOP MARGIN for banner space
+            margin: EdgeInsets.only(right: width * 0.03, top: 10.0),
             decoration: BoxDecoration(
               color: theme.whiteColor,
               borderRadius: BorderRadius.circular(10.0),
@@ -437,7 +434,7 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
                   offset: const Offset(0, 2),
                 ),
               ],
-              border: Border.all(color: borderColor, width: 2), // Dynamic Border
+              border: Border.all(color: borderColor, width: 2),
             ),
             child: Padding(
               padding: EdgeInsets.all(width * 0.02),
@@ -448,7 +445,6 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
                   Stack(
                     alignment: Alignment.topRight,
                     children: [
-                      // Logo/Image
                       SizedBox(
                         width: width * 0.25,
                         height: width * 0.15,
@@ -481,32 +477,33 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2.0),
-                  Text(
-                    exhibitor.adress.isNotEmpty ? exhibitor.adress : exhibitor.shortDiscriptions,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: height * 0.014,
-                      color: theme.blackColor.withOpacity(0.7),
+                  if (subtitleText != null) ...[
+                    const SizedBox(height: 2.0),
+                    Text(
+                      subtitleText,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: height * 0.014,
+                        color: theme.blackColor.withOpacity(0.7),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  ],
                 ],
               ),
             ),
           ),
 
-          // 🚀 NEW: Category Text Banner at the top
           Positioned(
-            top: 0.0, // Position on the edge of the Container (which has a 10.0 top margin)
+            top: 0.0,
             left: 0,
-            right: width * 0.03, // Match the outer container's right margin
+            right: width * 0.03,
             child: Center(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 2.0),
                 decoration: BoxDecoration(
-                  color: borderColor, // Background color matches the border
+                  color: borderColor,
                   borderRadius: BorderRadius.circular(5.0),
                   boxShadow: [
                     BoxShadow(
@@ -517,10 +514,9 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
                   ],
                 ),
                 child: Text(
-                  // Display text in the requested format: "---DIAMOND---"
-                  '${categoryName ?? 'SPONSOR'}',
+                  categoryName ?? 'SPONSOR',
                   style: TextStyle(
-                    color: theme.whiteColor, // White text for contrast
+                    color: theme.whiteColor,
                     fontWeight: FontWeight.bold,
                     fontSize: 10.0,
                     letterSpacing: 1.5,
@@ -538,6 +534,16 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
 
   // List Item widget remains focused on ExhibitorsClass
   Widget _buildExhibitorListItem(ExhibitorsClass exhibitor, double width, double height, AppThemeData theme) {
+    final String? subtitleText = _hasMeaningfulText(exhibitor.adress)
+        ? exhibitor.adress!.trim()
+        : (_hasMeaningfulText(exhibitor.shortDiscriptions)
+        ? exhibitor.shortDiscriptions!.trim()
+        : null);
+
+    final String? standText = _hasMeaningfulText(exhibitor.stand)
+        ? exhibitor.stand!.trim()
+        : null;
+
     return InkWell(
       onTap: () {
         Navigator.push(
@@ -561,7 +567,6 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
             ClipOval(
-              // 💡 FIX APPLIED HERE: Use CachedNetworkImage for the logo
               child: SizedBox(
                 width: width * 0.12,
                 height: width * 0.12,
@@ -569,14 +574,14 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
                     ? CachedNetworkImage(
                   imageUrl: exhibitor.image,
                   fit: BoxFit.cover,
-                  placeholder: (context, url) => Center(child: CircularProgressIndicator(strokeWidth: 2, color: theme.secondaryColor)), // Placeholder while loading
+                  placeholder: (context, url) => Center(child: CircularProgressIndicator(strokeWidth: 2, color: theme.secondaryColor)),
                   errorWidget: (context, url, error) => Image.asset(
-                    'assets/ICON-EMEC.png', // Fallback on error
+                    'assets/ICON-EMEC.png',
                     fit: BoxFit.cover,
                   ),
                 )
                     : Image.asset(
-                  'assets/ICON-EMEC.png', // Fallback for empty or non-URL images
+                  'assets/ICON-EMEC.png',
                   fit: BoxFit.cover,
                 ),
               ),
@@ -596,41 +601,32 @@ class _ExhibitorsScreenState extends State<ExhibitorsScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2.0),
-                  Text(
-                    exhibitor.adress.isNotEmpty ? exhibitor.adress : exhibitor.shortDiscriptions,
-                    style: TextStyle(
-                      fontSize: height * 0.016,
-                      color: theme.blackColor.withOpacity(0.7),
+                  if (subtitleText != null) ...[
+                    const SizedBox(height: 2.0),
+                    Text(
+                      subtitleText,
+                      style: TextStyle(
+                        fontSize: height * 0.016,
+                        color: theme.blackColor.withOpacity(0.7),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2.0),
-                  Text(
-                    "Stand :${exhibitor.stand}",
-                    style: TextStyle(
-                      color: Colors.black26,
-                      height: 1.5,
-                      fontSize: height * 0.014,
+                  ],
+                  if (standText != null) ...[
+                    const SizedBox(height: 2.0),
+                    Text(
+                      "Stand :$standText",
+                      style: TextStyle(
+                        color: Colors.black26,
+                        height: 1.5,
+                        fontSize: height * 0.014,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
-            /*IconButton(
-              icon: Icon(
-                exhibitor.star ? Icons.star : Icons.star_border,
-                color: exhibitor.star ? theme.secondaryColor : Colors.grey,
-                size: width * 0.06,
-              ),
-              onPressed: () {
-                setState(() {
-                  exhibitor.star = !exhibitor.star;
-                  _filterExhibitors();
-                });
-              },
-            ),*/
           ],
         ),
       ),

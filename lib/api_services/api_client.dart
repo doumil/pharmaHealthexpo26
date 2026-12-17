@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../global/app_config.dart';
+import '../services/fr_to_en_translator.dart';
 
 class ApiClient {
   // 🌐 1. الـ Base URL ولا كيجيب ديريكت من السورس مع زيادة /api
@@ -41,7 +42,12 @@ class ApiClient {
     return headers;
   }
 
-  static Future<http.Response> get(String endpoint, {Map<String, String>? queryParameters, bool requireAuth = false, String? authToken}) async {
+  static Future<http.Response> get(
+      String endpoint, {
+        Map<String, String>? queryParameters,
+        bool requireAuth = false,
+        String? authToken,
+      }) async {
     final String path = endpoint.startsWith('/') ? endpoint : '/$endpoint';
     Uri uri = Uri.parse('$_baseUrl$path');
 
@@ -65,7 +71,37 @@ class ApiClient {
     }
   }
 
-  static Future<http.Response> post(String endpoint, dynamic body, {bool requireAuth = false, String? authToken}) async {
+  /// يجلب البيانات عبر GET ويفك الـ JSON ويترجمه تلقائياً إلى الإنجليزية
+  static Future<dynamic> getTranslatedJson(
+      String endpoint, {
+        Map<String, String>? queryParameters,
+        bool requireAuth = false,
+        String? authToken,
+        bool translateResponse = true,
+      }) async {
+    final response = await get(
+      endpoint,
+      queryParameters: queryParameters,
+      requireAuth: requireAuth,
+      authToken: authToken,
+    );
+
+    if (response.body.trim().isEmpty) return null;
+
+    final dynamic decoded = json.decode(response.body);
+    if (!translateResponse) {
+      return decoded;
+    }
+
+    return await FrToEnTranslator.translateJson(decoded);
+  }
+
+  static Future<http.Response> post(
+      String endpoint,
+      dynamic body, {
+        bool requireAuth = false,
+        String? authToken,
+      }) async {
     final String path = endpoint.startsWith('/') ? endpoint : '/$endpoint';
     final uri = Uri.parse('$_baseUrl$path');
 

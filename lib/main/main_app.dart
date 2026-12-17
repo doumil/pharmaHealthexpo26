@@ -1,4 +1,3 @@
-// lib/main/main_app.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:pharma_health_expo/providers/theme_provider.dart';
@@ -8,6 +7,7 @@ import 'package:pharma_health_expo/providers/home_provider.dart';
 import 'package:pharma_health_expo/global/app_config.dart';
 import 'package:pharma_health_expo/api_services/api_global.dart';
 import 'package:pharma_health_expo/api_services/notification_api_service.dart';
+import 'package:pharma_health_expo/services/fr_to_en_translator.dart';
 import 'welcome_page.dart';
 
 class MyApp extends StatefulWidget {
@@ -29,7 +29,6 @@ class _MyAppState extends State<MyApp> {
 
   Future<void> _loadInitialData() async {
     try {
-      // 🔔 Talab izin notifications o irsal FCM token direct f al-bidaya
       await NotificationApiService.requestNotificationPermission(context);
 
       final fetchedEditionId = await ApiGlobal.fetchActiveEditionId();
@@ -55,6 +54,8 @@ class _MyAppState extends State<MyApp> {
         final currentTheme = themeProvider.currentTheme;
         return MaterialApp(
           debugShowCheckedModeBanner: false,
+          locale: const Locale('en'),
+          supportedLocales: const [Locale('en')],
           title: currentTheme.appTitle,
           theme: ThemeData(
             primaryColor: currentTheme.primaryColor,
@@ -62,7 +63,11 @@ class _MyAppState extends State<MyApp> {
             scaffoldBackgroundColor: currentTheme.whiteColor,
             appBarTheme: AppBarTheme(
               backgroundColor: currentTheme.primaryColor,
-              titleTextStyle: TextStyle(color: currentTheme.whiteColor, fontSize: 20, fontWeight: FontWeight.bold),
+              titleTextStyle: TextStyle(
+                color: currentTheme.whiteColor,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
               iconTheme: IconThemeData(color: currentTheme.whiteColor),
             ),
           ),
@@ -80,5 +85,7 @@ class AppContent extends StatelessWidget {
   const AppContent({Key? key, required this.mainAppWidget}) : super(key: key);
 
   @override
-  Widget build(BuildContext context) { return mainAppWidget; }
+  Widget build(BuildContext context) {
+    return mainAppWidget;
+  }
 }

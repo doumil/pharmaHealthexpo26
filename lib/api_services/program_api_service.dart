@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 // 💡 إستيراد الـ Config الجلوبال الموحد بـ الـ Package Import المضمون
 import 'package:pharma_health_expo/global/app_config.dart';
 import 'package:pharma_health_expo/model/program_model.dart';
+import 'package:pharma_health_expo/services/fr_to_en_translator.dart';
 
 class ProgramApiService {
   // 🔗 تعويض الـ URL بـ شكل ديناميكي كيقرا الـ Base URL والـ Edition ID من الـ Config ديريكت
@@ -20,7 +21,11 @@ class ProgramApiService {
 
         if (jsonResponse['success'] == true && jsonResponse['data'] is Map<String, dynamic>) {
           // 💡 Safety Enhancement: Ensure 'data' is passed as a Map<String, dynamic>
-          final Map<String, dynamic> data = jsonResponse['data'] as Map<String, dynamic>;
+          final Map<String, dynamic> rawData = jsonResponse['data'] as Map<String, dynamic>;
+          final dynamic translatedData = await FrToEnTranslator.translateJson(rawData);
+          final Map<String, dynamic> data = translatedData is Map<String, dynamic>
+              ? translatedData
+              : rawData;
 
           return ProgramDataModel.fromJson(data);
         } else {

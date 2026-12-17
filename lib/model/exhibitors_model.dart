@@ -1,5 +1,7 @@
 // lib/model/exhibitors_model.dart
 
+import '../services/fr_to_en_translator.dart';
+
 class ExhibitorsClass {
   final int id;
   final String title;
@@ -62,6 +64,40 @@ class ExhibitorsClass {
       // New fields
       expositionType: json['exposition_type'] as String?,
       sponsorType: json['sponsor_type'] as String?,
+    );
+  }
+
+  static Future<ExhibitorsClass> fromJsonTranslated(Map<String, dynamic> json) async {
+    final ExhibitorsClass base = ExhibitorsClass.fromJson(json);
+
+    final String translatedAdress =
+    (base.adress.isNotEmpty && base.adress != 'N/A')
+        ? await FrToEnTranslator.t(base.adress)
+        : base.adress;
+
+    final String translatedShortDesc =
+    (base.shortDiscriptions.isNotEmpty && base.shortDiscriptions != 'No Activity')
+        ? await FrToEnTranslator.t(base.shortDiscriptions)
+        : base.shortDiscriptions;
+
+    final String translatedDesc =
+    (base.discriptions.isNotEmpty && base.discriptions != 'Details not available.')
+        ? await FrToEnTranslator.t(base.discriptions)
+        : base.discriptions;
+
+    return ExhibitorsClass(
+      base.id,
+      base.title, // Kept untouched as exhibitor/company name
+      base.stand,
+      translatedAdress,
+      translatedShortDesc,
+      translatedDesc,
+      base.siteweb,
+      base.image,
+      base.star,
+      base.isRecommended,
+      expositionType: base.expositionType,
+      sponsorType: base.sponsorType,
     );
   }
 }

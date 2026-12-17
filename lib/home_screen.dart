@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:pharma_health_expo/services/onwillpop_services.dart';
+import 'package:pharma_health_expo/services/fr_to_en_translator.dart';
 import 'package:pharma_health_expo/constants.dart';
 import 'package:pharma_health_expo/model/user_model.dart';
 import 'package:pharma_health_expo/login_screen.dart';
@@ -101,6 +102,19 @@ class _HomeScreenState extends State<HomeScreen> {
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
     }
+  }
+
+  Widget _buildTranslatedText(String text, {required TextStyle style}) {
+    return FutureBuilder<String>(
+      future: FrToEnTranslator.t(text),
+      initialData: text,
+      builder: (context, snapshot) {
+        return Text(
+          snapshot.data ?? text,
+          style: style,
+        );
+      },
+    );
   }
 
   List<MenuItem> _getAllMenuItems(MenuConfig? menuConfig) {
@@ -338,7 +352,6 @@ class _HomeScreenState extends State<HomeScreen> {
             appBar: AppBar(
               backgroundColor: theme.blackColor,
               centerTitle: true,
-              // 1. Login / Logout في اليسار (leading)
               leading: Builder(
                 builder: (BuildContext context) {
                   return _isLoggedIn
@@ -356,7 +369,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
-              // 2. الشعار في المنتصف (title)
               title: FutureBuilder<EventContactModel?>(
                 future: _eventDetailsFuture,
                 builder: (context, snapshot) {
@@ -396,7 +408,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
-              // 3. أزرار الإشعارات في اليمين (actions)
               actions: [
                 IconButton(
                   icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
@@ -461,7 +472,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              // Slides Carousel (Full Width 100%)
                               if (slides.isNotEmpty) ...[
                                 SizedBox(
                                   height: height * 0.22,
@@ -521,7 +531,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               children: [
                                                 Icon(Icons.calendar_today_rounded, color: theme.secondaryColor, size: 22),
                                                 const SizedBox(height: 8),
-                                                Text(
+                                                _buildTranslatedText(
                                                   dateText,
                                                   style: TextStyle(
                                                     color: theme.whiteColor,
@@ -577,7 +587,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             Icon(Icons.location_on_rounded, color: theme.secondaryColor, size: 24),
                                             const SizedBox(width: 12),
                                             Expanded(
-                                              child: Text(
+                                              child: _buildTranslatedText(
                                                 locationText,
                                                 style: TextStyle(
                                                   color: theme.whiteColor,

@@ -150,7 +150,6 @@ class _ProgramScreenState extends State<ProgramScreen> {
     setState(() {});
   }
 
-
   void _extractUniqueDays() {
     if (_programData == null) {
       uniqueDays = [];
@@ -218,7 +217,6 @@ class _ProgramScreenState extends State<ProgramScreen> {
     if (mounted) setState(() {});
   }
 
-
   @override
   Widget build(BuildContext context) {
     final double height = MediaQuery.of(context).size.height;
@@ -246,14 +244,18 @@ class _ProgramScreenState extends State<ProgramScreen> {
         centerTitle: true,
         elevation: 0,
         actions: [
-          // Agenda Icon to navigate to AgendaScreen
+          // Agenda Icon to navigate directly to AgendaScreen
           IconButton(
             icon: const Icon(Icons.calendar_month, color: Colors.white),
             onPressed: () async {
-              final prefs = await SharedPreferences.getInstance();
-              prefs.setString("Data", "10");
-              Navigator.pushReplacement(
-                  context, MaterialPageRoute(builder: (context) => const WelcomPage()));
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => AgendaScreen()),
+              );
+              if (mounted) {
+                _savedItemIds = await _agendaLocalService.getSavedAgendaItemIds();
+                _applyFilters();
+              }
             },
           ),
         ],
@@ -346,7 +348,6 @@ class _ProgramScreenState extends State<ProgramScreen> {
               }
               return false;
             }) ?? false;
-
 
             return GestureDetector(
               onTap: () {

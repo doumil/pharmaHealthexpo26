@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 // 💡 إستيراد الـ Config الجلوبال بـ الطريقة الاحترافية الموحدة
 import 'package:pharma_health_expo/global/app_config.dart';
 import 'package:pharma_health_expo/model/exhibitors_model.dart';
+import 'package:pharma_health_expo/services/fr_to_en_translator.dart';
 
 class ExhibitorApiService {
   // 🔗 تعويض الـ URL بـ شكل ديناميكي باستعمال الـ Base URL والـ Edition ID من الـ Config
@@ -23,7 +24,11 @@ class ExhibitorApiService {
             jsonResponse['data'] != null &&
             jsonResponse['data']['exposants'] is List) {
 
-          final List<dynamic> exposantsJson = jsonResponse['data']['exposants'];
+          final List<dynamic> rawExposantsJson = jsonResponse['data']['exposants'];
+          final dynamic translatedExposants = await FrToEnTranslator.translateJson(rawExposantsJson);
+          final List<dynamic> exposantsJson = translatedExposants is List
+              ? translatedExposants
+              : rawExposantsJson;
 
           // Map the JSON list to a list of ExhibitorsClass objects
           return exposantsJson.map((json) => ExhibitorsClass.fromJson(json)).toList();

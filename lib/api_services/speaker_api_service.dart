@@ -19,7 +19,7 @@ class SpeakerApiService {
 
     if (response.statusCode == 200) {
       final jsonResponse = json.decode(response.body) as Map<String, dynamic>;
-      return SpeakersDataModel.fromJson(jsonResponse);
+      return SpeakersDataModel.fromJsonTranslated(jsonResponse);
     } else {
       throw Exception('Failed to load speakers data. Status Code: ${response.statusCode}');
     }

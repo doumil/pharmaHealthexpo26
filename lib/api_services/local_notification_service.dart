@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:app_badge_plus/app_badge_plus.dart';
+import 'package:pharma_health_expo/services/fr_to_en_translator.dart';
 import 'notification_api_service.dart';
 
 class LocalNotificationService {
@@ -31,11 +32,17 @@ class LocalNotificationService {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       debugPrint("📩 [Foreground FCM Received]: ${message.notification?.title}");
 
-      // 1. عرض الإشعار محلياً في البار
+      // 1. ترجمة العنوان والمحتوى ثم عرض الإشعار محلياً في البار
       if (message.notification != null) {
+        final String rawTitle = message.notification?.title ?? "New Notification";
+        final String rawBody = message.notification?.body ?? "You have a new message.";
+
+        final String translatedTitle = await FrToEnTranslator.t(rawTitle);
+        final String translatedBody = await FrToEnTranslator.t(rawBody);
+
         await showNotification(
-          title: message.notification?.title ?? "New Notification",
-          body: message.notification?.body ?? "You have a new message.",
+          title: translatedTitle.isNotEmpty ? translatedTitle : rawTitle,
+          body: translatedBody.isNotEmpty ? translatedBody : rawBody,
         );
       }
 
@@ -82,7 +89,7 @@ class LocalNotificationService {
         notificationDetails: platformChannelSpecifics,
       );
       debugPrint("✅ Local notification shown successfully: $title");
-    }catch (e) {
+    } catch (e) {
       debugPrint("❌ Error showing local notification: $e");
     }
   }

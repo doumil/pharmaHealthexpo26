@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 // 💡 إستيراد الـ Config الجلوبال الموحد
 import 'package:pharma_health_expo/global/app_config.dart';
 import 'package:pharma_health_expo/model/partner_model.dart';
+import 'package:pharma_health_expo/services/fr_to_en_translator.dart';
 
 class PartnerApiService {
   // 🔗 تعويض الـ الدومين المجمّد بـ الـ Base URL الديناميكي من الـ Config
@@ -22,7 +23,9 @@ class PartnerApiService {
         final Map<String, dynamic> jsonData = json.decode(response.body);
 
         if (jsonData.containsKey('data') && jsonData['data'] is List) {
-          List<dynamic> dataList = jsonData['data'];
+          final List<dynamic> rawDataList = jsonData['data'];
+          final dynamic translatedData = await FrToEnTranslator.translateJson(rawDataList);
+          final List<dynamic> dataList = translatedData is List ? translatedData : rawDataList;
           return dataList.map((json) => PartnerClass.fromJson(json)).toList();
         } else {
           debugPrint("⚠️ [PartnerApiService] Response is missing the 'data' key or data is not a list.");

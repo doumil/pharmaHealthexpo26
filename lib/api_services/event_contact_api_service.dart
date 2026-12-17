@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:pharma_health_expo/global/app_config.dart';
+import 'package:pharma_health_expo/services/fr_to_en_translator.dart';
 import '../model/event_contact_model.dart';
 
 class EventContactApiService {
@@ -68,15 +69,22 @@ class EventContactApiService {
                   'phone': phone,
                   'email': email,
                 },
-                'venue': editionData['place'] != null ? {
+                'venue': editionData['place'] != null
+                    ? {
                   'name': editionData['place']['name'] ?? '',
                   'address': editionData['place']['adresse'] ?? '',
-                } : null,
+                }
+                    : null,
               }
             ]
           };
 
-          return EventContactModel.fromJson(normalizedJson);
+          final dynamic translatedJson = await FrToEnTranslator.translateJson(normalizedJson);
+          final Map<String, dynamic> finalJson = translatedJson is Map<String, dynamic>
+              ? translatedJson
+              : normalizedJson;
+
+          return EventContactModel.fromJson(finalJson);
         } else {
           throw Exception('Event data is missing from API.');
         }

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'api_client.dart';
 // 💡 إستيراد الـ Config الجلوبال الموحد
 import 'package:pharma_health_expo/global/app_config.dart';
+import 'package:pharma_health_expo/services/fr_to_en_translator.dart';
 import '../model/exposant_networking_model.dart';
 import '../model/commerciaux_model.dart';
 
@@ -18,8 +19,10 @@ class NetworkingApiService {
       final response = await ApiClient.get('/networking/edition/$currentEditionId', requireAuth: true);
       if (response.statusCode == 200) {
         final Map<String, dynamic> decodedData = json.decode(response.body);
-        if (decodedData.containsKey('exposants')) {
-          List list = decodedData['exposants'];
+        if (decodedData.containsKey('exposants') && decodedData['exposants'] is List) {
+          final List<dynamic> rawList = decodedData['exposants'];
+          final dynamic translated = await FrToEnTranslator.translateJson(rawList);
+          final List<dynamic> list = translated is List ? translated : rawList;
           return list.map((item) => ExposantNetworking.fromJson(item)).toList();
         }
       }
@@ -38,7 +41,11 @@ class NetworkingApiService {
       final response = await ApiClient.get(endpoint, requireAuth: true);
       if (response.statusCode == 200) {
         final dynamic decodedData = json.decode(response.body);
-        List list = (decodedData is List) ? decodedData : (decodedData['commerciaux'] ?? []);
+        final List<dynamic> rawList = (decodedData is List)
+            ? decodedData
+            : (decodedData['commerciaux'] is List ? decodedData['commerciaux'] : []);
+        final dynamic translated = await FrToEnTranslator.translateJson(rawList);
+        final List<dynamic> list = translated is List ? translated : rawList;
         return list.map((item) => CommerciauxClass.fromJson(item)).toList();
       }
       throw Exception("Server Error");

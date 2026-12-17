@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pharma_health_expo/global/app_config.dart';
 import 'package:pharma_health_expo/model/AppConfigModel.dart';
+import 'package:pharma_health_expo/services/fr_to_en_translator.dart';
 
 class AppConfigProvider with ChangeNotifier {
   AppConfigModel? _config;
@@ -60,6 +61,11 @@ class AppConfigProvider with ChangeNotifier {
     return [];
   }
 
+  /// استدعاء سريع لترجمة نص مفرد من الإعدادات عبر المترجم المركزي
+  Future<String> translateSettingText(String? text) async {
+    return FrToEnTranslator.t(text);
+  }
+
   Future<void> initializeConfig() async {
     _isLoading = true;
     notifyListeners();
@@ -70,7 +76,9 @@ class AppConfigProvider with ChangeNotifier {
     if (cachedData != null) {
       try {
         final Map<String, dynamic> decoded = json.decode(cachedData);
-        _rawSettings = decoded['data'];
+        _rawSettings = decoded['data'] is Map<String, dynamic>
+            ? Map<String, dynamic>.from(decoded['data'])
+            : null;
         _config = AppConfigModel.fromJson(decoded);
       } catch (e) {
         debugPrint("⚠️ Error parsing Model from cache (ignoring): $e");
@@ -96,9 +104,16 @@ class AppConfigProvider with ChangeNotifier {
       );
 
       if (response.statusCode == 200) {
-        final Map<String, dynamic> jsonData = json.decode(response.body);
+        final dynamic rawDecoded = json.decode(response.body);
+        final dynamic translatedPayload = await FrToEnTranslator.translateJson(rawDecoded);
 
-        _rawSettings = jsonData['data'];
+        final Map<String, dynamic> jsonData = translatedPayload is Map<String, dynamic>
+            ? translatedPayload
+            : <String, dynamic>{};
+
+        _rawSettings = jsonData['data'] is Map<String, dynamic>
+            ? Map<String, dynamic>.from(jsonData['data'])
+            : null;
 
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('app_settings_cache_${AppConfig.eventId}', json.encode(jsonData));

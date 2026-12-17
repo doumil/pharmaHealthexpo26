@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pharma_health_expo/model/user_model.dart';
 import '../global/app_config.dart';
+import '../services/fr_to_en_translator.dart';
 import 'notification_api_service.dart';
 
 class AuthApiService {
@@ -16,7 +17,7 @@ class AuthApiService {
   // -------------------------------------------------------------------------
   // STEP 1: Send Verification Code to Gmail
   // -------------------------------------------------------------------------
-  Future<Map<String, dynamic>> sendVerificationCode(String email) async {
+  Future sendVerificationCode(String email) async {
     final Uri uri = Uri.parse('$_baseUrl/event/edition/$_editionId/sendVerificationCode/AppMobile');
 
     try {
@@ -34,14 +35,20 @@ class AuthApiService {
       final Map<String, dynamic> responseData = json.decode(response.body);
 
       if (response.statusCode == 200 && responseData['status'] == 'success') {
+        final String msg = responseData['message'] != null
+            ? await FrToEnTranslator.t(responseData['message'].toString())
+            : 'Code sent successfully.';
         return {
           'success': true,
-          'message': responseData['message'] ?? 'Code sent successfully.',
+          'message': msg,
         };
       } else {
+        final String msg = responseData['message'] != null
+            ? await FrToEnTranslator.t(responseData['message'].toString())
+            : 'Failed to send code.';
         return {
           'success': false,
-          'message': responseData['message'] ?? 'Failed to send code.',
+          'message': msg,
         };
       }
     } catch (e) {
@@ -53,7 +60,7 @@ class AuthApiService {
   // -------------------------------------------------------------------------
   // STEP 2: Verify Code -> Get Small Token ($2y$12...)
   // -------------------------------------------------------------------------
-  Future<Map<String, dynamic>> verifyCode(String email, String code) async {
+  Future verifyCode(String email, String code) async {
     final Uri uri = Uri.parse('$_baseUrl/verifyVerificationCode/AppMobile');
 
     try {
@@ -82,9 +89,12 @@ class AuthApiService {
 
         return await _getFinalFullToken(smallToken, responseData['user'], qrCodeXml);
       } else {
+        final String msg = responseData['message'] != null
+            ? await FrToEnTranslator.t(responseData['message'].toString())
+            : 'Invalid code.';
         return {
           'success': false,
-          'message': responseData['message'] ?? 'Invalid code.',
+          'message': msg,
         };
       }
     } catch (e) {
@@ -96,7 +106,7 @@ class AuthApiService {
   // -------------------------------------------------------------------------
   // STEP 3: Exchange Small Token for Full Token (JWT) via GET
   // -------------------------------------------------------------------------
-  Future<Map<String, dynamic>> _getFinalFullToken(String smallToken, Map<String, dynamic> userMap, String qrCode) async {
+  Future _getFinalFullToken(String smallToken, Map<String, dynamic> userMap, String qrCode) async {
     final String encodedToken = Uri.encodeComponent(smallToken.trim());
 
     // 💡 استخدام الرابط المركزي من AppConfig
@@ -123,12 +133,17 @@ class AuthApiService {
         if (linkData.containsKey('token')) {
           String fullJwtToken = linkData['token'];
 
-          userMap['token'] = fullJwtToken;
-          final User user = User.fromJson(userMap);
+          final dynamic translatedUser = await FrToEnTranslator.translateJson(userMap);
+          final Map<String, dynamic> finalUserMap = translatedUser is Map<String, dynamic>
+              ? translatedUser
+              : Map<String, dynamic>.from(userMap);
+
+          finalUserMap['token'] = fullJwtToken;
+          final User user = User.fromJson(finalUserMap);
 
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('authToken', fullJwtToken);
-          await prefs.setString('currentUserJson', jsonEncode(userMap));
+          await prefs.setString('currentUserJson', jsonEncode(finalUserMap));
           await prefs.setString('qrCodeXml', qrCode);
 
           // 🚀 إرسال وتخزين FCM Token للسيرفر أوتوماتيكياً بعد نجاح الدخول
@@ -152,7 +167,7 @@ class AuthApiService {
     }
   }
 
-  Future<Map<String, dynamic>> forgetPassword(String email) async {
+  Future forgetPassword(String email) async {
     return await sendVerificationCode(email);
   }
 }

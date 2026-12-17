@@ -14,7 +14,7 @@ class DetailProgramScreen extends StatelessWidget {
   const DetailProgramScreen({Key? key, required this.programItem}) : super(key: key);
 
   String _formatDateTimeRange(String dateDeb, String dateFin) {
-    if (dateDeb.isEmpty || dateFin.isEmpty) return 'Date et heure non disponibles';
+    if (dateDeb.isEmpty || dateFin.isEmpty) return 'Date and time not available';
     try {
       final inputFormat = DateFormat('MM/dd/yyyy h:mm a');
       final start = inputFormat.parse(dateDeb);
@@ -23,8 +23,69 @@ class DetailProgramScreen extends StatelessWidget {
       final timeRange = "${DateFormat('HH:mm').format(start)} - ${DateFormat('HH:mm').format(end)}";
       return "$datePart | $timeRange";
     } catch (e) {
-      return "Date et heure non disponibles";
+      return "Date and time not available";
     }
+  }
+
+  Future<void> _openSpeakerDetails(BuildContext context, SpeakerModel speaker) async {
+    final List<String> nameParts = speaker.fullName.trim().split(RegExp(r'\s+'));
+    final Speakers fallbackSpeaker = Speakers(
+      id: speaker.id,
+      nom: nameParts.length > 1 ? nameParts.sublist(1).join(' ') : speaker.fullName,
+      prenom: nameParts.isNotEmpty ? nameParts.first : '',
+      poste: speaker.poste,
+      compagnie: '',
+      pic: speaker.pic,
+      biographie: '',
+      isFavorite: false,
+      isRecommended: false,
+      sessions: const [],
+    );
+
+    Speakers targetSpeaker = fallbackSpeaker;
+    List<String> targetPeriods = const [];
+
+    try {
+      final SpeakersDataModel speakersData =
+      await SpeakerApiService().fetchSpeakersWithSessions();
+      targetPeriods = speakersData.periods;
+
+      Speakers? matched;
+      for (final s in speakersData.speakers) {
+        if (s.id == speaker.id && speaker.id != 0) {
+          matched = s;
+          break;
+        }
+      }
+
+      if (matched == null) {
+        final String targetName = speaker.fullName.trim().toLowerCase();
+        for (final s in speakersData.speakers) {
+          final String full = '${s.prenom} ${s.nom}'.trim().toLowerCase();
+          if (full == targetName && targetName.isNotEmpty) {
+            matched = s;
+            break;
+          }
+        }
+      }
+
+      if (matched != null) {
+        targetSpeaker = matched;
+      }
+    } catch (_) {
+      // Keep fallback speaker if fetching full speaker profile fails
+    }
+
+    if (!context.mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DetailSpeakersScreen(
+          speaker: targetSpeaker,
+          periods: targetPeriods,
+        ),
+      ),
+    );
   }
 
   Widget _buildTimeAndLocationSection(AppThemeData theme, Color primaryContentColor, Color accentContentColor) {
@@ -70,24 +131,7 @@ class DetailProgramScreen extends StatelessWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               child: InkWell(
                 borderRadius: BorderRadius.circular(8),
-                onTap: () {
-                  final List<String> nameParts = speaker.fullName.trim().split(' ');
-                  // 🚀 الانتقال مع تمرير الـ Speaker و قائمة periods فارغة لتفادي الـ Crash
-                  Navigator.push(context, MaterialPageRoute(builder: (context) => DetailSpeakersScreen(
-                    speaker: Speakers(
-                      id: speaker.id,
-                      nom: nameParts.length > 1 ? nameParts.sublist(1).join(' ') : speaker.fullName,
-                      prenom: nameParts.isNotEmpty ? nameParts.first : '',
-                      poste: speaker.poste,
-                      compagnie: '',
-                      pic: speaker.pic,
-                      biographie: '',
-                      isFavorite: false,
-                      isRecommended: false,
-                    ),
-                    periods: const [],
-                  )));
-                },
+                onTap: () => _openSpeakerDetails(context, speaker),
                 child: Padding(
                   padding: const EdgeInsets.all(12.0),
                   child: Row(
@@ -144,7 +188,7 @@ class DetailProgramScreen extends StatelessWidget {
             const SizedBox(height: 25),
             const Text('Description', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const Divider(),
-            Text(programItem.description.isNotEmpty ? programItem.description : 'Description non disponible.', style: TextStyle(fontSize: 16, color: theme.blackColor.withOpacity(0.7), height: 1.5), textAlign: TextAlign.justify),
+            Text(programItem.description.isNotEmpty ? programItem.description : 'No description available.', style: TextStyle(fontSize: 16, color: theme.blackColor.withOpacity(0.7), height: 1.5), textAlign: TextAlign.justify),
           ],
         ),
       ),

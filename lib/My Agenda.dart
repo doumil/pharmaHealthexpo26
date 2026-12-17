@@ -126,7 +126,6 @@ class _AgendaScreenState extends State<AgendaScreen> {
 
       // 5. Populate ALL days from program data (FIXED LOGIC HERE)
       _extractAllProgramDays();
-
     } catch (e) {
       print("Error loading agenda data: $e");
     } finally {
@@ -159,7 +158,6 @@ class _AgendaScreenState extends State<AgendaScreen> {
           // Check for MM/dd/yyyy format (less likely in periods, but safe)
         } else if (dateString.contains('/') && dateString.length == 10) {
           parsedDate = DateFormat('MM/dd/yyyy').parse(dateString);
-
         } else {
           parsedDate = DateTime.parse(dateString);
         }
@@ -182,7 +180,6 @@ class _AgendaScreenState extends State<AgendaScreen> {
     print("DEBUG: Unique Program Days: ${_allProgramDays.length}");
   }
 
-
   void _groupAgendaItems(List<ProgramItemModel> items) {
     _groupedAgenda = {};
 
@@ -199,7 +196,6 @@ class _AgendaScreenState extends State<AgendaScreen> {
         }
         _groupedAgenda[day]!.add(item);
         print("DEBUG: Item ID ${item.id} (${item.title}) grouped to Day: $day");
-
       } catch (e) {
         print("ERROR: Failed to parse item dateDeb: ${item.dateDeb} for item ID: ${item.id}. Error: $e");
         // Skip items with invalid dates
@@ -229,7 +225,6 @@ class _AgendaScreenState extends State<AgendaScreen> {
     );
     _loadAgendaData();
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -299,15 +294,17 @@ class _AgendaScreenState extends State<AgendaScreen> {
       )
           : _buildAgendaContent(theme, width),
 
-      // Floating Action Button to navigate to ProgramScreen
+      // Floating Action Button to navigate directly to ProgramScreen
       floatingActionButton: FadeInUp(
         child: FloatingActionButton(
           onPressed: () async {
-            final prefs = await SharedPreferences.getInstance();
-            //navigat
-            prefs.setString("Data", "11");
-            Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (context) => const WelcomPage()));
+            await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const ProgramScreen()),
+            );
+            if (mounted) {
+              _loadAgendaData();
+            }
           },
           backgroundColor: theme.secondaryColor,
           child: Icon(Icons.add, color: theme.whiteColor, size: 30),
@@ -390,12 +387,10 @@ class _AgendaScreenState extends State<AgendaScreen> {
   }
 
   Widget _buildAgendaContent(AppThemeData theme, double width) {
-
     final currentDay = _allProgramDays.isNotEmpty ? _allProgramDays[_selectedDayIndex] : null;
     List<ProgramItemModel> sessionsForDay = _groupedAgenda[currentDay] ?? [];
 
     print("DEBUG: Selected Day: $currentDay | Sessions to Display: ${sessionsForDay.length}");
-
 
     if (_searchQuery.isNotEmpty) {
       final query = _searchQuery.toLowerCase();
@@ -457,7 +452,6 @@ class _AgendaScreenState extends State<AgendaScreen> {
               Text(
                 "Try refining your search query.",
                 style: TextStyle(color: theme.blackColor.withOpacity(0.6), fontSize: width * 0.035),
-                // 🎯 CORRECTED SYNTAX
                 textAlign: TextAlign.center,
               ),
             ],
@@ -494,7 +488,6 @@ class _AgendaScreenState extends State<AgendaScreen> {
       );
     }
 
-
     return FadeInUp(
       duration: const Duration(milliseconds: 500),
       child: ListView.builder(
@@ -524,16 +517,19 @@ class _AgendaScreenState extends State<AgendaScreen> {
     }
 
     String speakerNames = item.speakers.map((s) => s.fullName).join(', ');
-    // Subtitle now only holds location, speakers are in a separate row
-    String subtitle = item.location;
-    if (item.location == 'Not specified' || item.location.isEmpty) {
-      subtitle = "Details non disponibles";
+    String location = item.location.trim();
+    final String lowerLoc = location.toLowerCase();
+    if (location.isEmpty ||
+        lowerLoc == 'not specified' ||
+        lowerLoc == 'details non disponibles' ||
+        lowerLoc == 'details not available' ||
+        lowerLoc == 'n/a') {
+      location = '';
     }
 
     // 💡 COLOR LOGIC: Get dynamic colors for the Chip
     Color chipBackgroundColor = _getBackgroundColorForType(item.type, theme);
     Color chipTextColor = _getColorForType(item.type, theme);
-
 
     return Card(
       color: theme.whiteColor,
@@ -541,13 +537,16 @@ class _AgendaScreenState extends State<AgendaScreen> {
       elevation: 3.0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
       child: InkWell(
-        onTap: () {
-          Navigator.push(
+        onTap: () async {
+          await Navigator.push(
             context,
             MaterialPageRoute(
               builder: (context) => DetailProgramScreen(programItem: item),
             ),
           );
+          if (mounted) {
+            _loadAgendaData();
+          }
         },
         child: Padding(
           padding: const EdgeInsets.all(12.0),
@@ -604,9 +603,12 @@ class _AgendaScreenState extends State<AgendaScreen> {
                         ),
                       ),
 
-                    // Location (now the main subtitle)
-                    Text(subtitle, style: TextStyle(fontSize: 14, color: theme.blackColor.withOpacity(0.6)), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: 8),
+                    // Location (only shown if valid)
+                    if (location.isNotEmpty) ...[
+                      Text(location, style: TextStyle(fontSize: 14, color: theme.blackColor.withOpacity(0.6)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 8),
+                    ] else
+                      const SizedBox(height: 4),
 
                     // Type Tag with dynamic color
                     Chip(

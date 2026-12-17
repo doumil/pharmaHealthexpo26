@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:pharma_health_expo/model/notification_model.dart';
+import 'package:pharma_health_expo/services/fr_to_en_translator.dart';
 import '../global/app_config.dart';
 
 class NotificationApiService {
@@ -126,7 +127,7 @@ class NotificationApiService {
     final String? authToken = await _getAuthToken();
 
     if (authToken == null) {
-      debugPrint("TRACE: ⚠️️ AuthToken is NULL! FCM token NOT sent to server because user is not authenticated yet.");
+      debugPrint("TRACE: ⚠ AuthToken is NULL! FCM token NOT sent to server because user is not authenticated yet.");
       return false;
     }
 
@@ -180,7 +181,13 @@ class NotificationApiService {
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = json.decode(response.body);
-        List<dynamic> notificationsList = responseData['notifications'] ?? [];
+        final List<dynamic> rawNotificationsList = responseData['notifications'] is List
+            ? responseData['notifications']
+            : [];
+        final dynamic translated = await FrToEnTranslator.translateJson(rawNotificationsList);
+        final List<dynamic> notificationsList = translated is List
+            ? translated
+            : rawNotificationsList;
 
         List<NotifClass> list = notificationsList.map((item) => NotifClass.fromMap(item)).toList();
         return list;
