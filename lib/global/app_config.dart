@@ -22,7 +22,7 @@ class AppConfig {
   static const String baseUrl = "https://buzzevents.co";
   // ==========================================
 
-  static const String version = "1.0.8";
+  static const String version = "1.0.9";
   static const String registerUrl = "https://badge.pharmahealthexpo.ma";
   static const String logoBaseUrl = "$baseUrl/uploads/";
 
